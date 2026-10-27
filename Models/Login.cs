@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace ProjetoIntegradorApp.Models
+namespace Projeto2.Models
 {
     public class Login
     {

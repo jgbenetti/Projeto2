@@ -1,6 +1,109 @@
 @Projeto2_HostAddress = http://localhost:5249
 
-GET {{Projeto2_HostAddress}}/weatherforecast/
-Accept: application/json
+# Como usar (VS Code com a extensão REST Client):
+# 1. Rode a API com "dotnet run"
+# 2. Clique em "Send Request" acima de cada requisição, de cima para baixo
+# As requisições com nome (# @name) guardam a resposta para as próximas usarem.
+# Para rodar de novo do zero, troque o email e o nomeUsuario do cadastro.
 
-###
+### ===================== Fluxo principal =====================
+
+### 1. Cadastrar usuário
+# @name cadastro
+POST {{Projeto2_HostAddress}}/api/Usuario
+Content-Type: application/json
+
+{
+  "nome": "Ana Teste",
+  "nomeUsuario": "ana_teste",
+  "email": "ana_teste@exemplo.com",
+  "senha": "senha12345"
+}
+
+### 2. Login (guarda o token)
+# @name login
+POST {{Projeto2_HostAddress}}/api/Login/login
+Content-Type: application/json
+
+{
+  "email": "ana_teste@exemplo.com",
+  "senha": "senha12345"
+}
+
+### 3. Quem sou eu (precisa do token)
+GET {{Projeto2_HostAddress}}/api/Login/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 4. Listar usuários
+GET {{Projeto2_HostAddress}}/api/Usuario
+
+### 5. Buscar usuário pelo Id
+GET {{Projeto2_HostAddress}}/api/Usuario/{{cadastro.response.body.$.id}}
+
+### 6. Atualizar o próprio perfil
+PUT {{Projeto2_HostAddress}}/api/Usuario/{{cadastro.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nome": "Ana Teste Lima",
+  "nomeUsuario": "ana_teste",
+  "bio": "Gosto de ficção científica.",
+  "generosFavoritos": "Ficção científica, Fantasia"
+}
+
+### 7. Excluir a própria conta
+DELETE {{Projeto2_HostAddress}}/api/Usuario/{{cadastro.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### ===================== Casos de erro =====================
+
+### Email repetido (rode depois do 1, antes do 7) → 409
+POST {{Projeto2_HostAddress}}/api/Usuario
+Content-Type: application/json
+
+{
+  "nome": "Outra Pessoa",
+  "nomeUsuario": "outra_pessoa",
+  "email": "ana_teste@exemplo.com",
+  "senha": "senha12345"
+}
+
+### Senha curta → 400
+POST {{Projeto2_HostAddress}}/api/Usuario
+Content-Type: application/json
+
+{
+  "nome": "Outra Pessoa",
+  "nomeUsuario": "outra_pessoa",
+  "email": "outra@exemplo.com",
+  "senha": "123"
+}
+
+### Senha errada → 401
+POST {{Projeto2_HostAddress}}/api/Login/login
+Content-Type: application/json
+
+{
+  "email": "ana_teste@exemplo.com",
+  "senha": "senhaerrada"
+}
+
+### Atualizar sem token → 401
+PUT {{Projeto2_HostAddress}}/api/Usuario/{{cadastro.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "nome": "Sem Token",
+  "nomeUsuario": "ana_teste"
+}
+
+### Atualizar outro usuário → 403
+PUT {{Projeto2_HostAddress}}/api/Usuario/999999
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nome": "Invasor",
+  "nomeUsuario": "invasor"
+}

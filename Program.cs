@@ -35,26 +35,26 @@ builder.Services.AddCors(options =>
     
 });
 
-// builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-//     .AddJwtBearer(options => {
-//         options.TokenValidationParameters = new TokenValidationParameters {
-//             ValidateIssuerSigningKey = true,
-//             IssuerSigningKey = new SymmetricSecurityKey(
-//                 Encoding.UTF8.GetBytes(builder.Configuration["JWT_SECRET"])
-//             ),
-//             ValidateIssuer = false,
-//             ValidateAudience = false,
-//             ClockSkew = TimeSpan.Zero
-//         };
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => {
+        options.TokenValidationParameters = new TokenValidationParameters {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(builder.Configuration["JWT_SECRET"])
+            ),
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ClockSkew = TimeSpan.Zero
+        };
 
-//         // Read token from cookie instead of Authorization header
-//         // options.Events = new JwtBearerEvents {
-//         //     OnMessageReceived = ctx => {
-//         //         ctx.Token = ctx.Request.Cookies["token"];
-//         //         return Task.CompletedTask;
-//         //     }
-//         // };
-//     });
+        // Read token from cookie instead of Authorization header
+        // options.Events = new JwtBearerEvents {
+        //     OnMessageReceived = ctx => {
+        //         ctx.Token = ctx.Request.Cookies["token"];
+        //         return Task.CompletedTask;
+        //     }
+        // };
+    });
 
 
 var app = builder.Build();

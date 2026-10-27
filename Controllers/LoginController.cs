@@ -23,12 +23,13 @@ namespace Projeto2.Controllers
     public class LoginController : ControllerBase
     {
         private readonly AppDbContext _appDbContext;
-        private readonly IConfiguration _config;
+        private readonly string _jwtSecret;
 
         public LoginController(AppDbContext appDbContext, IConfiguration config)
         {
             _appDbContext = appDbContext;
-            _config = config;
+            _jwtSecret = config["JWT_SECRET"]
+                ?? throw new InvalidOperationException("JWT_SECRET não configurado.");
         }
 
 
@@ -45,7 +46,7 @@ namespace Projeto2.Controllers
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Email, user.Email)
         };
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["JWT_SECRET"]));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSecret));
         var token = new JwtSecurityToken(
             claims: claims,
             expires: DateTime.UtcNow.AddDays(7),

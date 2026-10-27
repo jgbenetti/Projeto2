@@ -35,12 +35,17 @@ builder.Services.AddCors(options =>
     
 });
 
+// Lido aqui (e não dentro do AddJwtBearer) para a aplicação parar já na inicialização se faltar
+var jwtSecret = builder.Configuration["JWT_SECRET"]
+    ?? throw new InvalidOperationException(
+        "JWT_SECRET não configurado. Rode: dotnet user-secrets set \"JWT_SECRET\" \"<valor>\"");
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options => {
         options.TokenValidationParameters = new TokenValidationParameters {
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["JWT_SECRET"])
+                Encoding.UTF8.GetBytes(jwtSecret)
             ),
             ValidateIssuer = false,
             ValidateAudience = false,

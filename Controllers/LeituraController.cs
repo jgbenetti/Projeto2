@@ -55,7 +55,8 @@ namespace Projeto2.Controllers
                 LivroIsbn = l.Livro.Isbn,
                 LivroCapaUrl = l.Livro.CapaUrl,
                 DataInicio = l.DataInicio,
-                DataFim = l.DataFim
+                DataFim = l.DataFim,
+                TotalTopicos = l.Topicos.Count
             };
 
             if (hoje < l.DataInicio)
@@ -88,7 +89,7 @@ namespace Projeto2.Controllers
                            : -l.DataFim.DayNumber);
 
         private IQueryable<LeituraAgendada> LeiturasComDados() =>
-            _appDbContext.LeiturasAgendadas.Include(l => l.Grupo).Include(l => l.Livro);
+            _appDbContext.LeiturasAgendadas.Include(l => l.Grupo).Include(l => l.Livro).Include(l => l.Topicos);
 
         // Tira traços e espaços; aceita ISBN-10 (pode terminar em X) ou ISBN-13
         private static string? NormalizarIsbn(string? isbn, out bool valido)

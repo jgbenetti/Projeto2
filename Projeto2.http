@@ -180,3 +180,58 @@ Content-Type: application/json
 ### Cancelar a leitura
 DELETE {{Projeto2_HostAddress}}/api/Leitura/{{leitura.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}
+
+### ===================== Discussões (rode "Agendar leitura" acima antes) =====================
+
+### Criar tópico (título + mensagem inicial)
+# @name topico
+POST {{Projeto2_HostAddress}}/api/Leitura/{{leitura.response.body.$.id}}/topicos
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "titulo": "Capítulos 1 a 5: primeiras impressões",
+  "conteudo": "O que vocês acharam do começo?",
+  "spoiler": false
+}
+
+### Tópicos da leitura
+GET {{Projeto2_HostAddress}}/api/Leitura/{{leitura.response.body.$.id}}/topicos
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Ver tópico com as postagens
+GET {{Projeto2_HostAddress}}/api/Topico/{{topico.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Responder (com spoiler)
+# @name resposta
+POST {{Projeto2_HostAddress}}/api/Topico/{{topico.response.body.$.id}}/postagens
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "conteudo": "Não acredito no que acontece no capítulo 5!",
+  "spoiler": true
+}
+
+### Editar a resposta
+PUT {{Projeto2_HostAddress}}/api/Postagem/{{resposta.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "conteudo": "Não acredito no que acontece no capítulo 5! (editado)",
+  "spoiler": true
+}
+
+### Excluir a resposta
+DELETE {{Projeto2_HostAddress}}/api/Postagem/{{resposta.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Atividade recente nos meus grupos
+GET {{Projeto2_HostAddress}}/api/Atividade?limite=10
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Apagar o tópico (e todas as respostas)
+DELETE {{Projeto2_HostAddress}}/api/Topico/{{topico.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}

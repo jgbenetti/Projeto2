@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Projeto2.Models;
 
 namespace Projeto2.Data
@@ -20,6 +21,14 @@ namespace Projeto2.Data
         public DbSet<LeituraAgendada> LeiturasAgendadas { get; set; }
         public DbSet<Topico> Topicos { get; set; }
         public DbSet<Postagem> Postagens { get; set; }
+
+        // Todas as datas são gravadas em UTC; ao ler do MySQL, marca como UTC de novo
+        // (sem isso o JSON sai sem o "Z" e o navegador acha que é horário local)
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+            configurationBuilder.Properties<DateTime?>().HaveConversion<UtcDateTimeConverter>();
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -89,6 +98,15 @@ namespace Projeto2.Data
                 .WithMany()
                 .HasForeignKey(p => p.AutorId)
                 .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+
+    public class UtcDateTimeConverter : ValueConverter<DateTime, DateTime>
+    {
+        public UtcDateTimeConverter() : base(
+            v => v.Kind == DateTimeKind.Local ? v.ToUniversalTime() : v,
+            v => DateTime.SpecifyKind(v, DateTimeKind.Utc))
+        {
         }
     }
 }

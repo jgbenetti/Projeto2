@@ -161,6 +161,9 @@ namespace Projeto2.Migrations
                     b.Property<DateTime?>("DataEdicao")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<bool>("Spoiler")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("TopicoId")
                         .HasColumnType("int");
 

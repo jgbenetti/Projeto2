@@ -17,6 +17,9 @@ namespace Projeto2.Models
 
         public DateTime? DataEdicao { get; set; }
 
+        // Marcada pelo autor: o texto aparece borrado até o leitor clicar
+        public bool Spoiler { get; set; } = false;
+
         public int TopicoId { get; set; }
         public Topico? Topico { get; set; }
 

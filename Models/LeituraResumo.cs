@@ -26,6 +26,8 @@ namespace Projeto2.Models
         public DateOnly DataInicio { get; set; }
         public DateOnly DataFim { get; set; }
 
+        public int TotalTopicos { get; set; }
+
         // Calculados a partir da data de hoje (não ficam no banco)
         public StatusLeitura Status { get; set; }
         public int? DiasParaComecar { get; set; }   // só em Proxima

@@ -141,3 +141,42 @@ Authorization: Bearer {{login.response.body.$.token}}
 ### Sair do grupo (como criador dá 400: o criador não pode sair)
 POST {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/sair
 Authorization: Bearer {{login.response.body.$.token}}
+
+### ===================== Leituras (rode "Criar grupo" acima antes) =====================
+# Ajuste as datas: o início não pode ser antes de hoje
+
+### Agendar leitura (só o admin do grupo)
+# @name leitura
+POST {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/leituras
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "titulo": "Dune",
+  "autor": "Frank Herbert",
+  "isbn": "978-0-441-17271-9",
+  "dataInicio": "2026-11-01",
+  "dataFim": "2026-11-30"
+}
+
+### Leituras do grupo (em andamento, próximas e encerradas)
+GET {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/leituras
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Minhas leituras (em andamento e próximas de todos os meus grupos)
+GET {{Projeto2_HostAddress}}/api/Leitura/minhas
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Mudar as datas
+PUT {{Projeto2_HostAddress}}/api/Leitura/{{leitura.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "dataInicio": "2026-11-01",
+  "dataFim": "2026-12-15"
+}
+
+### Cancelar a leitura
+DELETE {{Projeto2_HostAddress}}/api/Leitura/{{leitura.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}

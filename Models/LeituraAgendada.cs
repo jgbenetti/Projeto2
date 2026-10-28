@@ -16,9 +16,10 @@ namespace Projeto2.Models
         public int LivroId { get; set; }
         public Livro? Livro { get; set; }
 
-        public DateTime DataInicio { get; set; }
+        // DateOnly: um dia do calendário, sem hora nem fuso (vira "date" no MySQL)
+        public DateOnly DataInicio { get; set; }
 
-        public DateTime DataFim { get; set; }
+        public DateOnly DataFim { get; set; }
 
         public ICollection<Topico> Topicos { get; set; } = new List<Topico>();
     }

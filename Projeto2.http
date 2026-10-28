@@ -107,3 +107,37 @@ Content-Type: application/json
   "nome": "Invasor",
   "nomeUsuario": "invasor"
 }
+
+### ===================== Grupos (rode o login acima antes) =====================
+
+### Criar grupo
+# @name grupo
+POST {{Projeto2_HostAddress}}/api/Grupo
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nome": "Leitores de Ficção Científica",
+  "descricao": "Um livro de ficção científica por mês.",
+  "privado": false
+}
+
+### Meus grupos
+GET {{Projeto2_HostAddress}}/api/Grupo/meus
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Explorar grupos públicos (com busca opcional)
+GET {{Projeto2_HostAddress}}/api/Grupo?busca=ficção
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Ver um grupo
+GET {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Entrar no grupo (como criador dá 409: você já participa)
+POST {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/entrar
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Sair do grupo (como criador dá 400: o criador não pode sair)
+POST {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/sair
+Authorization: Bearer {{login.response.body.$.token}}

@@ -8,6 +8,7 @@ namespace Projeto2.Models
         public int UsuarioId { get; set; }
         public required string Nome { get; set; }
         public required string NomeUsuario { get; set; }
+        public string? FotoPerfilUrl { get; set; }
         public PapelGrupo Papel { get; set; }
         public DateTime DataEntrada { get; set; }
         public bool Ativo { get; set; }

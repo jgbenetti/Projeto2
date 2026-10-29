@@ -108,6 +108,20 @@ Content-Type: application/json
   "nomeUsuario": "invasor"
 }
 
+### Grupos de um usuário (públicos + privados que você também participa)
+GET {{Projeto2_HostAddress}}/api/Usuario/{{cadastro.response.body.$.id}}/grupos
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Alterar a própria senha
+PUT {{Projeto2_HostAddress}}/api/Usuario/{{cadastro.response.body.$.id}}/senha
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "senhaAtual": "senha12345",
+  "novaSenha": "novasenha123"
+}
+
 ### ===================== Grupos (rode o login acima antes) =====================
 
 ### Criar grupo

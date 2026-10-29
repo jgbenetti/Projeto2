@@ -14,17 +14,17 @@ namespace Projeto2.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class UsuarioController : ControllerBase
+    public class UsuarioController : BaseController
     {
-        private readonly AppDbContext _appDbContext;
-
-        public UsuarioController(AppDbContext appDbContext)
+        public UsuarioController(AppDbContext appDbContext) : base(appDbContext)
         {
-            _appDbContext = appDbContext;
         }
 
-        // Id do usuário logado, lido do JWT
-        private int IdLogado => int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+        // Só aceita links http(s) para a foto (evita coisas como "javascript:...")
+        private static bool UrlValida(string url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+        private static string? TextoOuNulo(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 
         // [HttpPost]
         // public async Task<IActionResult> AddUsuario([FromBody] Usuario usuario)
@@ -97,16 +97,67 @@ namespace Projeto2.Controllers
             if (await _appDbContext.UserData.AnyAsync(u => u.NomeUsuario == dados.NomeUsuario && u.Id != id))
                 return Conflict(new { error = "Nome de usuário já está em uso." });
 
+            var foto = TextoOuNulo(dados.FotoPerfilUrl);
+            if (foto != null && !UrlValida(foto))
+                return BadRequest(new { error = "A URL da foto deve começar com http:// ou https://" });
+
             // Só os campos editáveis; Id, Email, SenhaHash, DataCadastro e Ativo não mudam aqui
-            usuarioExistente.Nome = dados.Nome;
-            usuarioExistente.NomeUsuario = dados.NomeUsuario;
-            usuarioExistente.FotoPerfilUrl = dados.FotoPerfilUrl;
-            usuarioExistente.Bio = dados.Bio;
-            usuarioExistente.GenerosFavoritos = dados.GenerosFavoritos;
+            usuarioExistente.Nome = dados.Nome.Trim();
+            usuarioExistente.NomeUsuario = dados.NomeUsuario.Trim();
+            usuarioExistente.FotoPerfilUrl = foto;
+            usuarioExistente.Bio = TextoOuNulo(dados.Bio);
+            usuarioExistente.GenerosFavoritos = TextoOuNulo(dados.GenerosFavoritos);
 
             await _appDbContext.SaveChangesAsync();
 
             return Ok(UsuarioPublico.De(usuarioExistente));
+        }
+
+        // Grupos da pessoa: só os públicos e os privados dos quais quem está vendo também participa
+        [Authorize]
+        [HttpGet("{id}/grupos")]
+        public async Task<ActionResult<IEnumerable<GrupoDoUsuario>>> GetGruposDoUsuario(int id)
+        {
+            var usuario = await _appDbContext.UserData.FindAsync(id);
+            if (usuario == null || !usuario.Ativo)
+                return NotFound("Usuário não encontrado!");
+
+            var eu = IdLogado;
+            var grupos = await _appDbContext.MembrosGrupo
+                .Where(m => m.UsuarioId == id)
+                .Where(m => !m.Grupo!.Privado || m.Grupo.Membros.Any(x => x.UsuarioId == eu))
+                .OrderBy(m => m.Grupo!.Nome)
+                .Select(m => new GrupoDoUsuario
+                {
+                    Id = m.GrupoId,
+                    Nome = m.Grupo!.Nome,
+                    Privado = m.Grupo.Privado,
+                    Papel = m.Papel
+                })
+                .ToListAsync();
+
+            return Ok(grupos);
+        }
+
+        // Troca a senha (só o próprio usuário, confirmando a senha atual)
+        [Authorize]
+        [HttpPut("{id}/senha")]
+        public async Task<IActionResult> AlterarSenha(int id, [FromBody] AlterarSenha dados)
+        {
+            if (id != IdLogado)
+                return Forbid();
+
+            var usuario = await _appDbContext.UserData.FindAsync(id);
+            if (usuario == null || !usuario.Ativo)
+                return NotFound("Usuário não encontrado!");
+
+            if (!BC.Verify(dados.SenhaAtual, usuario.SenhaHash))
+                return BadRequest(new { error = "A senha atual está incorreta." });
+
+            usuario.SenhaHash = BC.HashPassword(dados.NovaSenha);
+            await _appDbContext.SaveChangesAsync();
+
+            return Ok(new { success = true });
         }
 
         [Authorize]

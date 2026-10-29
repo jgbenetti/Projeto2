@@ -164,6 +164,7 @@ namespace Projeto2.Controllers
                     UsuarioId = m.UsuarioId,
                     Nome = m.Usuario!.Nome,
                     NomeUsuario = m.Usuario.NomeUsuario,
+                    FotoPerfilUrl = m.Usuario.FotoPerfilUrl,
                     Papel = m.Papel,
                     DataEntrada = m.DataEntrada,
                     Ativo = m.Usuario.Ativo
@@ -237,6 +238,7 @@ namespace Projeto2.Controllers
                     UsuarioId = s.UsuarioId,
                     Nome = s.Usuario!.Nome,
                     NomeUsuario = s.Usuario.NomeUsuario,
+                    FotoPerfilUrl = s.Usuario.FotoPerfilUrl,
                     Mensagem = s.Mensagem,
                     DataSolicitacao = s.DataSolicitacao
                 })

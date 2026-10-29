@@ -31,7 +31,9 @@ namespace Projeto2.Models
         public DateTime DataCriacao { get; set; }
         public DateTime? DataEdicao { get; set; }
 
+        public int AutorId { get; set; }
         public required string AutorNome { get; set; }
+        public string? AutorFotoUrl { get; set; }
         public required string AutorNomeUsuario { get; set; }
         public bool AutorAtivo { get; set; }
 

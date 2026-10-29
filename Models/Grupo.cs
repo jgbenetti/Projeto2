@@ -25,5 +25,6 @@ namespace Projeto2.Models
 
         public ICollection<MembroGrupo> Membros { get; set; } = new List<MembroGrupo>();
         public ICollection<LeituraAgendada> Leituras { get; set; } = new List<LeituraAgendada>();
+        public ICollection<SolicitacaoEntrada> Solicitacoes { get; set; } = new List<SolicitacaoEntrada>();
     }
 }

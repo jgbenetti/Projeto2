@@ -15,5 +15,11 @@ namespace Projeto2.Models
 
         // Papel do usuário logado no grupo; null se ele não for membro
         public PapelGrupo? MeuPapel { get; set; }
+
+        // O usuário logado já pediu para entrar e está esperando
+        public bool SolicitacaoPendente { get; set; }
+
+        // Quantas solicitações esperam resposta; só vem para o admin (null para os outros)
+        public int? SolicitacoesPendentes { get; set; }
     }
 }

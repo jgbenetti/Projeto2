@@ -21,6 +21,7 @@ namespace Projeto2.Data
         public DbSet<LeituraAgendada> LeiturasAgendadas { get; set; }
         public DbSet<Topico> Topicos { get; set; }
         public DbSet<Postagem> Postagens { get; set; }
+        public DbSet<SolicitacaoEntrada> SolicitacoesEntrada { get; set; }
 
         // Todas as datas são gravadas em UTC; ao ler do MySQL, marca como UTC de novo
         // (sem isso o JSON sai sem o "Z" e o navegador acha que é horário local)
@@ -49,6 +50,22 @@ namespace Projeto2.Data
 
             modelBuilder.Entity<MembroGrupo>()
                 .HasKey(m => new { m.UsuarioId, m.GrupoId });
+
+            // Só uma solicitação pendente por pessoa em cada grupo; somem junto com o grupo ou o usuário
+            modelBuilder.Entity<SolicitacaoEntrada>()
+                .HasIndex(s => new { s.GrupoId, s.UsuarioId }).IsUnique();
+
+            modelBuilder.Entity<SolicitacaoEntrada>()
+                .HasOne(s => s.Grupo)
+                .WithMany(g => g.Solicitacoes)
+                .HasForeignKey(s => s.GrupoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<SolicitacaoEntrada>()
+                .HasOne(s => s.Usuario)
+                .WithMany()
+                .HasForeignKey(s => s.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<MembroGrupo>()
                 .HasOne(m => m.Usuario)

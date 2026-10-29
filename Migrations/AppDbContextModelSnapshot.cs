@@ -176,6 +176,37 @@ namespace Projeto2.Migrations
                     b.ToTable("Postagens");
                 });
 
+            modelBuilder.Entity("Projeto2.Models.SolicitacaoEntrada", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DataSolicitacao")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("GrupoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Mensagem")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("GrupoId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("SolicitacoesEntrada");
+                });
+
             modelBuilder.Entity("Projeto2.Models.Topico", b =>
                 {
                     b.Property<int>("Id")
@@ -337,6 +368,25 @@ namespace Projeto2.Migrations
                     b.Navigation("Topico");
                 });
 
+            modelBuilder.Entity("Projeto2.Models.SolicitacaoEntrada", b =>
+                {
+                    b.HasOne("Projeto2.Models.Grupo", "Grupo")
+                        .WithMany("Solicitacoes")
+                        .HasForeignKey("GrupoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Projeto2.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Grupo");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("Projeto2.Models.Topico", b =>
                 {
                     b.HasOne("Projeto2.Models.Usuario", "Autor")
@@ -361,6 +411,8 @@ namespace Projeto2.Migrations
                     b.Navigation("Leituras");
 
                     b.Navigation("Membros");
+
+                    b.Navigation("Solicitacoes");
                 });
 
             modelBuilder.Entity("Projeto2.Models.LeituraAgendada", b =>

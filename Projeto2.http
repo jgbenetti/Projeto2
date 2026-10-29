@@ -142,6 +142,39 @@ Authorization: Bearer {{login.response.body.$.token}}
 POST {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/sair
 Authorization: Bearer {{login.response.body.$.token}}
 
+### Membros do grupo
+GET {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/membros
+Authorization: Bearer {{login.response.body.$.token}}
+
+### ===================== Grupos privados: pedir para entrar =====================
+# Para testar de verdade, crie um grupo com "privado": true e faça o pedido logado com OUTRO usuário
+
+### Pedir para entrar (mensagem opcional, até 300 caracteres)
+POST {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/solicitacoes
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "mensagem": "Oi! Sou da turma de Letras."
+}
+
+### Cancelar o meu pedido
+DELETE {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/solicitacoes/minha
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Solicitações pendentes (só o admin)
+# @name solicitacoes
+GET {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/solicitacoes
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Aceitar a primeira solicitação (só o admin)
+POST {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/solicitacoes/{{solicitacoes.response.body.$[0].id}}/aceitar
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Recusar a primeira solicitação (só o admin)
+POST {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/solicitacoes/{{solicitacoes.response.body.$[0].id}}/recusar
+Authorization: Bearer {{login.response.body.$.token}}
+
 ### ===================== Leituras (rode "Criar grupo" acima antes) =====================
 # Ajuste as datas: o início não pode ser antes de hoje
 

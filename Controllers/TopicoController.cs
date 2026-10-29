@@ -141,7 +141,7 @@ namespace Projeto2.Controllers
 
             if (topico == null || !PodeVer(topico.LeituraAgendada!.Grupo!, papel))
                 return NotFound("Tópico não encontrado!");
-            if (topico.AutorId != IdLogado && papel != PapelGrupo.Admin)
+            if (topico.AutorId != IdLogado && !PodeModerar(papel))
                 return Forbid();
 
             _appDbContext.Topicos.Remove(topico);
@@ -170,7 +170,7 @@ namespace Projeto2.Controllers
                 return null;
 
             var eu = IdLogado;
-            bool admin = papel == PapelGrupo.Admin;
+            bool moderador = PodeModerar(papel);
             var postagens = topico.Postagens.OrderBy(p => p.DataCriacao).ThenBy(p => p.Id).ToList();
             int primeiraId = postagens.First().Id;
 
@@ -185,7 +185,7 @@ namespace Projeto2.Controllers
                 GrupoId = leitura.GrupoId,
                 GrupoNome = leitura.Grupo!.Nome,
                 PodeResponder = papel != null,
-                PodeApagarTopico = topico.AutorId == eu || admin,
+                PodeApagarTopico = topico.AutorId == eu || moderador,
                 Postagens = postagens.Select(p => new PostagemResumo
                 {
                     Id = p.Id,
@@ -200,7 +200,7 @@ namespace Projeto2.Controllers
                     AutorAtivo = p.Autor.Ativo,
                     EhPrimeira = p.Id == primeiraId,
                     PodeEditar = p.AutorId == eu,
-                    PodeExcluir = p.Id != primeiraId && (p.AutorId == eu || admin)
+                    PodeExcluir = p.Id != primeiraId && (p.AutorId == eu || moderador)
                 }).ToList()
             };
         }

@@ -160,6 +160,35 @@ Authorization: Bearer {{login.response.body.$.token}}
 GET {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/membros
 Authorization: Bearer {{login.response.body.$.token}}
 
+### Editar grupo (só o admin). Privado -> público aceita as solicitações pendentes
+PUT {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nome": "Leitores de Ficção Científica",
+  "descricao": "Um livro de ficção científica por mês.",
+  "privado": false
+}
+
+### Tornar moderador (só o admin; troque 0 pelo id de um membro)
+PUT {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/membros/0/papel
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "papel": "Moderador"
+}
+
+### Remover membro (só o admin; troque 0 pelo id de um membro)
+DELETE {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}/membros/0
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Excluir grupo (só o admin; apaga leituras, tópicos, postagens, membros e solicitações)
+# Rode por último!
+# DELETE {{Projeto2_HostAddress}}/api/Grupo/{{grupo.response.body.$.id}}
+# Authorization: Bearer {{login.response.body.$.token}}
+
 ### ===================== Grupos privados: pedir para entrar =====================
 # Para testar de verdade, crie um grupo com "privado": true e faça o pedido logado com OUTRO usuário
 

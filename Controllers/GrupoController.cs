@@ -35,7 +35,8 @@ namespace Projeto2.Controllers
                     .Select(m => (PapelGrupo?)m.Papel)
                     .FirstOrDefault(),
                 SolicitacaoPendente = g.Solicitacoes.Any(s => s.UsuarioId == idLogado),
-                SolicitacoesPendentes = g.Membros.Any(m => m.UsuarioId == idLogado && m.Papel == PapelGrupo.Admin)
+                SolicitacoesPendentes = g.Membros.Any(m => m.UsuarioId == idLogado
+                                                        && (m.Papel == PapelGrupo.Admin || m.Papel == PapelGrupo.Moderador))
                     ? g.Solicitacoes.Count()
                     : (int?)null
             });
@@ -103,6 +104,57 @@ namespace Projeto2.Controllers
 
             var resumo = await ParaResumo(_appDbContext.Grupos.Where(g => g.Id == grupo.Id), IdLogado).FirstAsync();
             return CreatedAtAction(nameof(GetGrupoById), new { id = grupo.Id }, resumo);
+        }
+
+        // Edita nome, descrição e privacidade (só o admin).
+        // Privado → público: quem estava esperando aprovação entra automaticamente
+        [HttpPut("{id}")]
+        public async Task<ActionResult<GrupoResumo>> EditarGrupo(int id, [FromBody] EditarGrupo dados)
+        {
+            var grupo = await _appDbContext.Grupos
+                .Include(g => g.Solicitacoes).ThenInclude(s => s.Usuario)
+                .FirstOrDefaultAsync(g => g.Id == id);
+            if (grupo == null)
+                return NotFound("Grupo não encontrado!");
+            if (await MeuPapel(id) != PapelGrupo.Admin)
+                return Forbid();
+
+            if (string.IsNullOrWhiteSpace(dados.Nome))
+                return BadRequest(new { error = "O nome do grupo não pode ficar em branco." });
+
+            if (grupo.Privado && !dados.Privado)
+            {
+                foreach (var s in grupo.Solicitacoes.ToList())
+                {
+                    if (s.Usuario!.Ativo)
+                        await _appDbContext.MembrosGrupo.AddAsync(new MembroGrupo { GrupoId = id, UsuarioId = s.UsuarioId });
+                    _appDbContext.SolicitacoesEntrada.Remove(s);
+                }
+            }
+
+            grupo.Nome = dados.Nome.Trim();
+            grupo.Descricao = string.IsNullOrWhiteSpace(dados.Descricao) ? null : dados.Descricao.Trim();
+            grupo.Privado = dados.Privado;
+            await _appDbContext.SaveChangesAsync();
+
+            return Ok(await ParaResumo(_appDbContext.Grupos.Where(g => g.Id == id), IdLogado).FirstAsync());
+        }
+
+        // Exclui o grupo e TUDO dele: leituras, tópicos, postagens, membros e solicitações (só o admin).
+        // Os livros continuam no catálogo
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> ExcluirGrupo(int id)
+        {
+            var grupo = await _appDbContext.Grupos.FindAsync(id);
+            if (grupo == null)
+                return NotFound("Grupo não encontrado!");
+            if (await MeuPapel(id) != PapelGrupo.Admin)
+                return Forbid();
+
+            _appDbContext.Grupos.Remove(grupo);   // o banco apaga o resto em cascata
+            await _appDbContext.SaveChangesAsync();
+
+            return Ok(new { success = true });
         }
 
         // Entrar direto: só em grupo público (no privado, é preciso pedir)
@@ -175,6 +227,46 @@ namespace Projeto2.Controllers
             return Ok(membros.OrderByDescending(m => m.Papel).ThenBy(m => m.Nome));
         }
 
+        // Promove a moderador ou volta a membro (só o admin; o papel de Admin não muda por aqui)
+        [HttpPut("{id}/membros/{usuarioId}/papel")]
+        public async Task<IActionResult> AlterarPapel(int id, int usuarioId, [FromBody] AlterarPapel dados)
+        {
+            if (await MeuPapel(id) != PapelGrupo.Admin)
+                return Forbid();
+            if (dados.Papel == PapelGrupo.Admin)
+                return BadRequest(new { error = "Só é possível escolher entre Membro e Moderador." });
+
+            var membro = await _appDbContext.MembrosGrupo.FirstOrDefaultAsync(m => m.GrupoId == id && m.UsuarioId == usuarioId);
+            if (membro == null)
+                return NotFound("Essa pessoa não participa do grupo.");
+            if (membro.Papel == PapelGrupo.Admin)
+                return BadRequest(new { error = "O papel do admin não pode ser alterado." });
+
+            membro.Papel = dados.Papel!.Value;
+            await _appDbContext.SaveChangesAsync();
+
+            return Ok(new { success = true });
+        }
+
+        // Remove alguém do grupo (só o admin). As postagens da pessoa continuam
+        [HttpDelete("{id}/membros/{usuarioId}")]
+        public async Task<IActionResult> RemoverMembro(int id, int usuarioId)
+        {
+            if (await MeuPapel(id) != PapelGrupo.Admin)
+                return Forbid();
+
+            var membro = await _appDbContext.MembrosGrupo.FirstOrDefaultAsync(m => m.GrupoId == id && m.UsuarioId == usuarioId);
+            if (membro == null)
+                return NotFound("Essa pessoa não participa do grupo.");
+            if (membro.Papel == PapelGrupo.Admin)
+                return BadRequest(new { error = "O admin não pode ser removido do grupo." });
+
+            _appDbContext.MembrosGrupo.Remove(membro);
+            await _appDbContext.SaveChangesAsync();
+
+            return Ok(new { success = true });
+        }
+
         // ─── Solicitações para entrar (grupos privados) ───────────
 
         // Pede para entrar num grupo privado, com mensagem opcional para o admin
@@ -220,13 +312,13 @@ namespace Projeto2.Controllers
             return Ok(new { success = true });
         }
 
-        // Solicitações pendentes, mais antigas primeiro (só o admin)
+        // Solicitações pendentes, mais antigas primeiro (admin ou moderador)
         [HttpGet("{id}/solicitacoes")]
         public async Task<ActionResult<IEnumerable<SolicitacaoResumo>>> GetSolicitacoes(int id)
         {
             if (await _appDbContext.Grupos.FindAsync(id) == null)
                 return NotFound("Grupo não encontrado!");
-            if (await MeuPapel(id) != PapelGrupo.Admin)
+            if (!PodeModerar(await MeuPapel(id)))
                 return Forbid();
 
             var solicitacoes = await _appDbContext.SolicitacoesEntrada
@@ -247,11 +339,11 @@ namespace Projeto2.Controllers
             return Ok(solicitacoes);
         }
 
-        // Aceita: a pessoa vira membro e a solicitação some (só o admin)
+        // Aceita: a pessoa vira membro e a solicitação some (admin ou moderador)
         [HttpPost("{id}/solicitacoes/{solicitacaoId}/aceitar")]
         public async Task<IActionResult> AceitarSolicitacao(int id, int solicitacaoId)
         {
-            if (await MeuPapel(id) != PapelGrupo.Admin)
+            if (!PodeModerar(await MeuPapel(id)))
                 return Forbid();
 
             var solicitacao = await _appDbContext.SolicitacoesEntrada
@@ -275,11 +367,11 @@ namespace Projeto2.Controllers
             return Ok(new { success = true });
         }
 
-        // Recusa: a solicitação some e a pessoa pode pedir de novo depois (só o admin)
+        // Recusa: a solicitação some e a pessoa pode pedir de novo depois (admin ou moderador)
         [HttpPost("{id}/solicitacoes/{solicitacaoId}/recusar")]
         public async Task<IActionResult> RecusarSolicitacao(int id, int solicitacaoId)
         {
-            if (await MeuPapel(id) != PapelGrupo.Admin)
+            if (!PodeModerar(await MeuPapel(id)))
                 return Forbid();
 
             var solicitacao = await _appDbContext.SolicitacoesEntrada

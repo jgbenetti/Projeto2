@@ -46,7 +46,7 @@ namespace Projeto2.Controllers
             return Ok(new { success = true });
         }
 
-        // Apaga uma resposta (autor ou admin). A mensagem inicial só sai apagando o tópico
+        // Apaga uma resposta (autor, moderador ou admin). A mensagem inicial só sai apagando o tópico
         [HttpDelete("{id}")]
         public async Task<IActionResult> Apagar(int id)
         {
@@ -56,7 +56,7 @@ namespace Projeto2.Controllers
 
             if (postagem == null || !PodeVer(grupo!, papel))
                 return NotFound("Postagem não encontrada!");
-            if (postagem.AutorId != IdLogado && papel != PapelGrupo.Admin)
+            if (postagem.AutorId != IdLogado && !PodeModerar(papel))
                 return Forbid();
 
             int primeiraId = await _appDbContext.Postagens

@@ -33,5 +33,8 @@ namespace Projeto2.Controllers
 
         // Grupo público: qualquer usuário logado lê. Grupo privado: só membros
         protected static bool PodeVer(Grupo grupo, PapelGrupo? papel) => !grupo.Privado || papel != null;
+
+        // Admin e moderadores: apagam postagens/tópicos dos outros e respondem solicitações
+        protected static bool PodeModerar(PapelGrupo? papel) => papel == PapelGrupo.Admin || papel == PapelGrupo.Moderador;
     }
 }
